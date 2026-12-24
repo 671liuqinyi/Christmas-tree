@@ -1176,7 +1176,7 @@
           <span class="title-star" aria-hidden="true">✦</span>
         </span>
       </h1>
-      <p class="salute">致 <strong id="recipientText">亲爱的朋友</strong></p>
+      <p class="salute">致 <strong id="recipientText">喻苗</strong></p>
       <p class="lead" id="leadText">把想说的话，藏进每一束光里。</p>
       <p class="body-copy" id="introText">愿这棵只为你亮起的树，把好运和快乐都送到你身边。愿你平安顺遂，所愿皆所得，每一天都有值得期待的小惊喜。</p>
       <div class="cta-row">
@@ -1496,7 +1496,7 @@
       <header class="letter-head">
         <p class="letter-kicker">A letter for you</p>
         <h2 id="letterTitle">见字如面，<br><em>圣诞快乐。</em></h2>
-        <p class="letter-to" id="letterTo">To，亲爱的朋友</p>
+        <p class="letter-to" id="letterTo">To，喻苗</p>
       </header>
       <div class="letter-pane">
         <div class="letter-body" id="letterBody" role="region" aria-label="信件正文" tabindex="0"></div>
@@ -1504,7 +1504,7 @@
       <footer class="letter-tail">
         <div class="letter-sign">
           <span class="letter-script">With warmest wishes,</span>
-          <strong id="letterSign">你的朋友</strong>
+          <strong id="letterSign">刘勤壹</strong>
         </div>
         <div class="letter-foot">
           <p class="letter-ps">P.S. 记得抬头看看树顶的星星。</p>
@@ -1579,14 +1579,17 @@
     </section>
   </div>
 
+  <!-- 部署时用新 ID；同一站点的后续部署可沿用作者的本机草稿。 -->
+  <script id="wish-origin" data-author-origin>window.__XMAS_SITE_ORIGIN__="site-yumiao-20261224-235158";</script>
+  <script id="wish-init">window.__XMAS_INITIAL_CONFIG__={"recipient":"喻苗","lead":"把想说的话，藏进每一束光里。","intro":"愿这棵只为你亮起的树，把好运和快乐都送到你身边。愿你平安顺遂，所愿皆所得，每一天都有值得期待的小惊喜。","letter":"今天是圣诞节。想把第一份节日祝福送给你，也把这一整年的感谢，悄悄放进这棵树里。\n\n这棵树上的每一盏灯，都是一句「谢谢你出现在我的生活里」。它不贵重，却是我花了心思、一束一束为你点亮的。\n\n新的一年，愿你健康、自在、被温柔以待，也允许自己偶尔不勇敢。愿你想去的地方都能抵达，想见的人都在身旁。\n\n圣诞快乐，我的朋友。","sign":"刘勤壹","palette":"gold","__scope__":"site-yumiao-20261224-235158","__site__":"site-yumiao-20261224-235158"};</script>
   <!-- The saved copy of this block is replaced when "导出专属网页" is used. -->
   <script id="wish-config" type="application/json">
 {
-  "recipient": "亲爱的朋友",
+  "recipient": "喻苗",
   "lead": "把想说的话，藏进每一束光里。",
   "intro": "愿这棵只为你亮起的树，把好运和快乐都送到你身边。愿你平安顺遂，所愿皆所得，每一天都有值得期待的小惊喜。",
   "letter": "今天是圣诞节。想把第一份节日祝福送给你，也把这一整年的感谢，悄悄放进这棵树里。\n\n这棵树上的每一盏灯，都是一句「谢谢你出现在我的生活里」。它不贵重，却是我花了心思、一束一束为你点亮的。\n\n新的一年，愿你健康、自在、被温柔以待，也允许自己偶尔不勇敢。愿你想去的地方都能抵达，想见的人都在身旁。\n\n圣诞快乐，我的朋友。",
-  "sign": "你的朋友",
+  "sign": "刘勤壹",
   "palette": "gold"
 }
   </script>
@@ -1693,11 +1696,30 @@
     }
 
     const EMBEDDED_CONFIG = readEmbeddedConfig();
-    const STORAGE_KEY = 'merry-xmas-tree-v1-' + hashText(JSON.stringify(EMBEDDED_CONFIG));
+    const INITIAL_CONFIG = window.__XMAS_INITIAL_CONFIG__ && typeof window.__XMAS_INITIAL_CONFIG__ === 'object' ? window.__XMAS_INITIAL_CONFIG__ : EMBEDDED_CONFIG;
+    // 固定版本命名空间：导出或部署新文字时仍沿用作者已保存的本机草稿。
+    function storageKeyFor(cfg) {
+      return cfg && cfg.__scope__ ? `merry-xmas-tree-v1-${cfg.__scope__}` : 'merry-xmas-tree-v1';
+    }
+    const INITIAL_ORIGIN = typeof window.__XMAS_SITE_ORIGIN__ === 'string' ? window.__XMAS_SITE_ORIGIN__ : '';
+    const STORAGE_KEY = storageKeyFor(INITIAL_CONFIG);
     let config = normalizeConfig(EMBEDDED_CONFIG);
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (saved) config = normalizeConfig(saved);
+      let saved = null;
+      const savedRaw = localStorage.getItem(STORAGE_KEY);
+      if (savedRaw !== null) {
+        saved = JSON.parse(savedRaw);
+        // 每个发布的页面使用独立 site ID。若该页面在同一个浏览器上被作者
+        // 重新部署为新版本，只在 site ID 相同且保存过本页草稿时沿用旧稿。
+        // 没有 ID 的旧版记录不再覆盖已刻入的收信人名字。
+        const originMatches = !!(INITIAL_CONFIG.__scope__ && INITIAL_CONFIG.__site__ && INITIAL_ORIGIN === INITIAL_CONFIG.__site__);
+        if (!originMatches || saved.__scope__ !== INITIAL_CONFIG.__scope__) { localStorage.removeItem(STORAGE_KEY); saved = null; }
+      }
+      if (saved) {
+        config = normalizeConfig(saved);
+        // 让记录沿用这份礼品的 ID，后续保存和本次重部署不会误判为旧稿。
+        applyConfig(config, { persist: false, syncForm: false });
+      }
     } catch (error) { /* file:// or privacy mode may not allow storage */ }
 
     const WISHES = [
@@ -3057,24 +3079,32 @@
     let focusBeforeModal = null;
 
     function applyConfig(next, options = {}) {
+      const scope = next && typeof next.__scope__ === 'string' ? next.__scope__ : '';
       config = normalizeConfig(next);
+      if (scope) config.__scope__ = scope;
       applyPalette(config.palette);
       $('#recipientText').textContent = config.recipient;
       $('#leadText').textContent = config.lead;
       $('#introText').textContent = config.intro;
       $('#letterTo').textContent = 'To，' + config.recipient;
       const body = $('#letterBody');
-      while (body.firstChild) body.removeChild(body.firstChild);
-      config.letter.split(/\n+/).map((chunk) => chunk.trim()).filter(Boolean).forEach((chunk) => {
-        const p = document.createElement('p');
-        p.textContent = chunk;
-        body.appendChild(p);
-      });
+      if (document.body.contains(body)) {
+        while (body.firstChild) body.removeChild(body.firstChild);
+        config.letter.split(/\n+/).map((chunk) => chunk.trim()).filter(Boolean).forEach((chunk) => {
+          const p = document.createElement('p');
+          p.textContent = chunk;
+          body.appendChild(p);
+        });
+      }
       $('#letterSign').textContent = config.sign;
       document.title = '圣诞快乐 · ' + config.recipient;
-      canvas.setAttribute('aria-label', `一棵为${config.recipient}亮起的圣诞树。拖动旋转，点击树顶的星星可以许愿。`);
+      if (document.body.contains(canvas)) canvas.setAttribute('aria-label', `一棵为${config.recipient}亮起的圣诞树。拖动旋转，点击树顶的星星可以许愿。`);
       if (options.persist) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (error) { /* storage unavailable */ }
+        try {
+          const key = storageKeyFor(config);
+          const scope = key === 'merry-xmas-tree-v1' ? '' : key.slice('merry-xmas-tree-v1-'.length);
+          localStorage.setItem(key, JSON.stringify(scope ? { ...config, __scope__: scope } : config));
+        } catch (error) { /* storage unavailable */ }
       }
       if (options.syncForm !== false) syncForm(config);
       layout();
@@ -3132,7 +3162,7 @@
       activeModal = modal;
       modal.classList.add('is-open');
       modal.setAttribute('aria-hidden', 'false');
-      rootEl.classList.add('modal-open');
+      rootEl.classList.toggle('modal-open', rootEl.classList.contains('edit-entry') || modal.id !== 'customizeModal');
       if (modal.id === 'letterModal') layout();
       const target = focusSelector || null;
       setTimeout(() => {
@@ -3148,7 +3178,7 @@
       modal.setAttribute('aria-hidden', 'true');
       if (activeModal === modal) {
         activeModal = null;
-        rootEl.classList.remove('modal-open');
+        rootEl.classList.toggle('modal-open', rootEl.classList.contains('edit-entry'));
         if (modal.id === 'letterModal') {
           document.documentElement.style.setProperty('--letter-height', '');
         }
@@ -3200,6 +3230,7 @@
 
     function openCustomize() {
       setEditEntry(true);
+      rootEl.classList.add('modal-open');
       syncForm(config);
       showCustomMsg('');
       openModal($('#customizeModal'), '#cRecipient');
@@ -3223,6 +3254,30 @@
       if (msg) { msg.textContent = ''; msg.classList.remove('is-error'); }
       const cfgEl = clone.querySelector('#wish-config');
       if (cfgEl) cfgEl.textContent = '\n' + JSON.stringify(cfg, null, 2).replace(/</g, '\\u003c') + '\n  ';
+      // 每个导出的礼品有独立 ID，防止另一份同名/同源的本地草稿覆盖它。
+      const exportedScope = 'gift-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      const originScope = 'site-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      const initEl = clone.querySelector('#wish-init');
+      if (initEl) initEl.textContent = 'window.__XMAS_INITIAL_CONFIG__=' + JSON.stringify({ ...cfg, __scope__: exportedScope, __site__: originScope }).replace(/</g, '\\u003c') + ';';
+      const originScript = clone.querySelector('#wish-origin');
+      if (originScript) { originScript.textContent = 'window.__XMAS_SITE_ORIGIN__=' + JSON.stringify(originScope).replace(/</g, '\\u003c') + ';'; originScript.removeAttribute('data-author-origin'); }
+      const syncNode = (id, value) => { const node = clone.querySelector('#' + id); if (node) node.textContent = value; };
+      syncNode('recipientText', cfg.recipient);
+      syncNode('leadText', cfg.lead);
+      syncNode('introText', cfg.intro);
+      syncNode('letterTo', 'To，' + cfg.recipient);
+      syncNode('letterSign', cfg.sign);
+      const titleNode = clone.querySelector('title');
+      if (titleNode) titleNode.textContent = '圣诞快乐 · ' + cfg.recipient;
+      const clonizedBody = clone.querySelector('#letterBody');
+      if (clonizedBody) {
+        while (clonizedBody.firstChild) clonizedBody.removeChild(clonizedBody.firstChild);
+        cfg.letter.split(/\n+/).map((chunk) => chunk.trim()).filter(Boolean).forEach((chunk) => {
+          const p = clone.ownerDocument.createElement('p');
+          p.textContent = chunk;
+          clonizedBody.appendChild(p);
+        });
+      }
       const clonedCanvas = clone.querySelector('#scene');
       if (clonedCanvas) {
         clonedCanvas.removeAttribute('width');
@@ -3425,8 +3480,8 @@
        Start
        ──────────────────────────────────────────────────────── */
     try {
-      if (!ctx) throw new Error('Canvas 2D is not available in this preview.');
       applyConfig(config, { persist: false, syncForm: true });
+      if (!ctx) throw new Error('Canvas 2D is not available in this preview.');
       bindEvents();
       STATE.bootAt = performance.now();
       STATE.age = 0;
