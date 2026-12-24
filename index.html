@@ -1176,7 +1176,7 @@
           <span class="title-star" aria-hidden="true">✦</span>
         </span>
       </h1>
-      <p class="salute">致 <strong id="recipientText">喻苗</strong></p>
+      <p class="salute">致 <strong id="recipientText">亲爱的朋友</strong></p>
       <p class="lead" id="leadText">把想说的话，藏进每一束光里。</p>
       <p class="body-copy" id="introText">愿这棵只为你亮起的树，把好运和快乐都送到你身边。愿你平安顺遂，所愿皆所得，每一天都有值得期待的小惊喜。</p>
       <div class="cta-row">
@@ -1504,7 +1504,7 @@
       <footer class="letter-tail">
         <div class="letter-sign">
           <span class="letter-script">With warmest wishes,</span>
-          <strong id="letterSign">刘勤壹</strong>
+          <strong id="letterSign">你的朋友</strong>
         </div>
         <div class="letter-foot">
           <p class="letter-ps">P.S. 记得抬头看看树顶的星星。</p>
@@ -3187,42 +3187,15 @@
       else if (document.activeElement === button && !activeModal) button.blur();
     }
 
-    const shortcutTrack = { step: 0, pressed: false, until: 0 };
-    function isCtrlDown(event) {
-      return event.ctrlKey !== undefined ? event.ctrlKey : (event.key === 'Control' || event.keyCode === 17);
-    }
-    // 按 Ctrl → T → R 的顺序记录，最后一步才触发。这样 Ctrl+T、Ctrl+R 的单独浏览器快捷键不会被劫持，
-    // 只有连续键入 T 再键入 R 时才打开作者面板；每次触发后压住 browser 的 Ctrl+R 默认刷新。
-    function trackShortcut(event) {
-      const now = Date.now();
-      if (event.type === 'keyup') {
-        const release = String(event.key || '').toLowerCase();
-        if (release === 'control' || release === 't' || release === 'r') shortcutTrack.pressed = false;
-        return false;
-      }
-      const key = String(event.key || '').toLowerCase();
-      const code = String(event.code || '');
-      if (key === 'control' || code === 'ControlLeft' || code === 'ControlRight') {
-        shortcutTrack.pressed = isCtrlDown(event);
-        if (Date.now() > shortcutTrack.until) shortcutTrack.step = 0;
-        return false;
-      }
-      if (shortcutTrack.pressed && !isCtrlDown(event)) { shortcutTrack.pressed = false; shortcutTrack.step = 0; return false; }
-      if (event.altKey || event.metaKey || event.shiftKey) { shortcutTrack.step = 0; return false; }
-      if (event.repeat) return shortcutTrack.step === 2 && (key === 'r' || code === 'KeyR');
-      if (now > shortcutTrack.until) shortcutTrack.step = 0;
-      if (shortcutTrack.step === 0 && shortcutTrack.pressed && (key === 't' || code === 'KeyT')) {
-        shortcutTrack.step = 1;
-        shortcutTrack.until = now + 5500;
-        return false;
-      }
-      if (shortcutTrack.step === 1 && shortcutTrack.pressed && (key === 'r' || code === 'KeyR')) {
-        shortcutTrack.step = 2;
-        shortcutTrack.until = now + 1400;
-        return true;
-      }
-      shortcutTrack.step = 0;
-      return false;
+    // 作者入口不使用任何浏览器快捷键：在 0.8 秒内连点左上角 Noël 标志 5 次，
+    // 再于 5 秒内按一个普通字母 G。
+    const authorEntry = { taps: 0, until: 0, armedAt: 0 };
+    function isAuthorArmed() { return authorEntry.taps >= 5 && Date.now() - authorEntry.armedAt <= 5000; }
+    function resetAuthorEntry() { authorEntry.taps = 0; authorEntry.until = 0; authorEntry.armedAt = 0; }
+    function revealAuthorEntry() {
+      resetAuthorEntry();
+      rootEl.classList.add('edit-entry');
+      openCustomize();
     }
 
     function openCustomize() {
@@ -3238,9 +3211,12 @@
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
       });
-      clone.classList.remove('is-ready', 'has-viewport', 'wechat-file', 'js', 'static-fallback', 'edit-entry');
+      clone.classList.remove('is-ready', 'has-viewport', 'wechat-file', 'js', 'static-fallback', 'edit-entry', 'modal-open');
       clone.style.removeProperty('--app-height');
       clone.style.removeProperty('--app-top');
+      clone.style.removeProperty('--letter-height');
+      const clonedEntry = clone.querySelector('#customizeBtn');
+      if (clonedEntry) { clonedEntry.setAttribute('aria-hidden', 'true'); clonedEntry.removeAttribute('style'); }
       const toast = clone.querySelector('#toast');
       if (toast) { toast.textContent = ''; toast.classList.remove('show'); toast.removeAttribute('style'); }
       const msg = clone.querySelector('#customMsg');
@@ -3330,10 +3306,17 @@
         celebrate();
         showToast('这份祝福，我替星星收下啦。圣诞快乐 ♥', 3600);
       });
-      // 用 pointerdown 而不是 click：Ctrl+T 可能先打开浏览器标签页，组合键完整性在 pointerdown 时更好确认。
       $('#customizeBtn').addEventListener('click', (event) => {
         if (event.detail === 0 || DRAG.active) return;
         openCustomize();
+      });
+      $('.brand').addEventListener('click', () => {
+        if (!rootEl.classList.contains('is-ready') || rootEl.classList.contains('edit-entry')) return;
+        const now = Date.now(), t = authorEntry;
+        if (t.taps >= 5 || now > t.until) resetAuthorEntry();
+        t.taps += 1;
+        t.until = now + 800;
+        if (t.taps === 5) t.armedAt = now;
       });
       $$('[data-close]').forEach((el) => {
         el.addEventListener('click', (event) => {
@@ -3342,7 +3325,7 @@
           else {
             closeModal($('#customizeModal'), false);
             setEditEntry(false);
-            if (event.detail > 0) showToast('已退出定制。按 Ctrl+T+R 可再次打开。');
+            if (event.detail > 0) showToast('已退出定制。连续点击左上角标志 5 次，再按 G 可再次打开。');
           }
         });
       });
@@ -3382,14 +3365,15 @@
       });
 
       const handleComposerKeys = (event) => {
-        if (trackShortcut(event)) {
-          event.preventDefault();
-          if (event.type === 'keydown') {
+        if (event.type !== 'keydown') return;
+        if (isAuthorArmed()) {
+          if (event.key.toLowerCase() === 'g' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat) {
+            event.preventDefault();
             if (activeModal && activeModal !== $('#customizeModal')) closeModal(activeModal, false);
-            setEditEntry(true);
-            openCustomize();
+            revealAuthorEntry();
+            return;
           }
-          return;
+          resetAuthorEntry();
         }
         if (!activeModal) {
           if (event.key === 'Escape' && rootEl.classList.contains('edit-entry')) setEditEntry(false);
@@ -3414,8 +3398,6 @@
         else if (!event.shiftKey && (active === last || !activeModal.contains(active))) { event.preventDefault(); first.focus(); }
       };
       document.addEventListener('keydown', handleComposerKeys);
-      document.addEventListener('keyup', handleComposerKeys);
-      window.addEventListener('blur', () => { shortcutTrack.pressed = false; shortcutTrack.step = 0; });
 
       let resizeRaf = 0;
       const requestLayout = () => {
